@@ -12438,6 +12438,118 @@ fn proxy_draining() {
     ));
 }
 
+/// The sender does not fail a donation that a recipient can broadcast.
+/// Every recipient of a broadcast donation gets its consignment.
+#[cfg(feature = "electrum")]
+#[test]
+#[parallel]
+fn donation_partially_posted() {
+    initialize();
+
+    let amount_1: u64 = 11;
+    let amount_2: u64 = 22;
+
+    let mut party = get_funded_party!();
+    let mut rcv_party_1 = get_funded_party!();
+    let mut rcv_party_2 = get_funded_party!();
+
+    let asset = party.issue_asset_nia(None);
+
+    let draining = Arc::new(AtomicBool::new(false));
+    let (server, _mock) = draining_proxy(draining.clone());
+    let draining_endpoint = format!("rpc://{}/json-rpc", server.host_with_port());
+
+    // invoices reserved before the proxy starts draining
+    let receive_data_1 = rcv_party_1.blind_receive();
+    let receive_data_2 =
+        rcv_party_2.blind_receive_with_endpoints(None, vec![draining_endpoint.clone()]);
+
+    // R1 comes first: the sender posts in this order
+    let recipient =
+        |receive_data: &ReceiveData, amount: u64, transport_endpoints: Vec<String>| Recipient {
+            assignment: Assignment::Fungible(amount),
+            recipient_id: receive_data.recipient_id.clone(),
+            public_key: Some(receive_data.public_key.clone()),
+            expiration_timestamp: Some(receive_data.expiration_timestamp),
+            encryption: Encryption::Optional,
+            witness_data: None,
+            transport_endpoints,
+        };
+    let recipient_map = HashMap::from([(
+        asset.asset_id.clone(),
+        vec![
+            recipient(&receive_data_1, amount_1, TRANSPORT_ENDPOINTS.clone()),
+            recipient(&receive_data_2, amount_2, vec![draining_endpoint.clone()]),
+        ],
+    )]);
+
+    let begin = party
+        .wallet
+        .send_begin(
+            party.online,
+            recipient_map,
+            true,
+            FEE_RATE,
+            MIN_CONFIRMATIONS,
+            default_send_expiration(),
+            Some(PROXY_ENDPOINT.clone()),
+            false,
+        )
+        .unwrap();
+    let batch_transfer_idx = begin.batch_transfer_idx.unwrap();
+    let signed_psbt = party.wallet.sign_psbt(begin.psbt, None).unwrap();
+    let txid = psbt_txid(&signed_psbt);
+
+    // R2's proxy refuses after the consignment is posted to R1
+    draining.store(true, Ordering::Relaxed);
+    assert_matches!(
+        party.wallet.send_end(party.online, signed_psbt.clone()),
+        Err(Error::ProxyDraining)
+    );
+
+    // the sender tries to fail the batch before R1 refreshes
+    let _ = party
+        .wallet
+        .fail_transfers(party.online, Some(batch_transfer_idx), false, false);
+    let _ = rcv_party_1.refresh_result(None, &[]);
+
+    // the sender must not fail a TX that R1 broadcast
+    let failed = party.check_test_transfer_status_sender(&txid, TransferStatus::Failed);
+    let broadcast = rcv_party_1.check_test_transfer_status_recipient(
+        &receive_data_1.recipient_id,
+        TransferStatus::WaitingConfirmations,
+    );
+    assert!(!(failed && broadcast));
+
+    // a failed batch is valid only if the TX never reaches the chain
+    if failed {
+        let _ = rcv_party_1.refresh_result(None, &[]);
+        mine(false);
+        assert!(get_tx_height(&txid).is_none());
+        return;
+    }
+
+    // otherwise R2 gets its consignment and every allocation settles
+    draining.store(false, Ordering::Relaxed);
+    let result = party.wallet.send_end(party.online, signed_psbt);
+    assert_matches!(result, Ok(_) | Err(Error::CannotEndTransfer { .. }));
+    mine(false);
+    rcv_party_2.wait_for_transfer_status_recipient(
+        None,
+        &receive_data_2.recipient_id,
+        TransferStatus::Settled,
+    );
+    party.wait_for_transfer_status_sender(Some(&asset.asset_id), &txid, TransferStatus::Settled);
+    assert_eq!(
+        party.get_asset_balance(&asset.asset_id).settled,
+        AMOUNT - amount_1 - amount_2
+    );
+    assert_eq!(
+        rcv_party_2.get_asset_balance(&asset.asset_id).settled,
+        amount_2
+    );
+}
+
 /// A proxy accepting fewer media per transfer than the transfer has (`max_media`) is skipped before
 /// posting the consignment, trying the other transport endpoints of the invoice, as is one not
 /// advertising it; media with the same digest count once.
