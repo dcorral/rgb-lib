@@ -16,20 +16,4 @@ name = "rgb_lib_migration"
 path = "src/lib.rs"
 
 [dependencies]
-tokio = { version = "1", default-features = false, features = [
-    "macros"
-] }
-sea-orm-migration = { version = "2.0.4", default-features = false, features = [
-    "runtime-tokio",
-    "sqlx-sqlite",
-] }
-
-[features]
-default = ["cli"]
-# migration CLI, run by sea-orm-cli on a postgres DB to generate entities
-cli = ["sea-orm-migration/cli", "sea-orm-migration/sqlx-postgres", "tokio/rt-multi-thread"]
-
-[[bin]]
-name = "rgb-lib-migration"
-path = "src/main.rs"
-required-features = ["cli"]
+sea-orm-migration = { path = "../prototype/shims/migration" }

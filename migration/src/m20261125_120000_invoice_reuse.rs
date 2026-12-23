@@ -3,9 +3,9 @@ use sea_orm_migration::{prelude::*, schema::*};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
@@ -17,7 +17,7 @@ impl MigrationTrait for Migration {
                     .col(big_integer(Invoice::Deadline))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -25,7 +25,7 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Transfer::InvoiceIdx).integer().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -33,11 +33,11 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Transfer::ReceiveDir).string().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         for col in [Transfer::InvoiceIdx, Transfer::ReceiveDir] {
             manager
                 .alter_table(
@@ -46,11 +46,11 @@ impl MigrationTrait for Migration {
                         .drop_column(col)
                         .to_owned(),
                 )
-                .await?;
+                ?;
         }
         manager
             .drop_table(Table::drop().table(Invoice::Table).to_owned())
-            .await?;
+            ?;
         Ok(())
     }
 }

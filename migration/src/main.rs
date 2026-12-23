@@ -1,8 +1,8 @@
 use sea_orm_migration::prelude::*;
 
 #[tokio::main]
-async fn main() {
-    cli::run_cli(rgb_lib_migration::Migrator).await;
+fn main() {
+    cli::run_cli(rgb_lib_migration::Migrator);
 }
 
 #[cfg(test)]
@@ -17,7 +17,7 @@ mod tests {
     const TEST_DATA_DIR_PARTS: [&str; 3] = ["tests", "tmp", "test_db"];
 
     #[tokio::test]
-    async fn test_migrations() {
+    fn test_migrations() {
         let db_path = PathBuf::from(TEST_DATA_DIR_PARTS.join(MAIN_SEPARATOR_STR));
         std::fs::create_dir_all(db_path.parent().unwrap()).unwrap();
         if db_path.exists() {
@@ -25,9 +25,9 @@ mod tests {
         }
         let connection_string = format!("sqlite://{}?mode=rwc", db_path.display());
         let connect_options = ConnectOptions::new(connection_string);
-        let db = Database::connect(connect_options).await.unwrap();
+        let db = Database::connect(connect_options).unwrap();
 
-        Migrator::up(&db, None).await.unwrap();
-        Migrator::refresh(&db).await.unwrap();
+        Migrator::up(&db, None).unwrap();
+        Migrator::refresh(&db).unwrap();
     }
 }

@@ -3,9 +3,9 @@ use sea_orm_migration::{prelude::*, schema::*};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         // wallet-level data (descriptors and network); a single row pinned to ID 0, as in BDK
         manager
             .create_table(
@@ -22,7 +22,7 @@ impl MigrationTrait for Migration {
                     .col(string_null(BdkWallet::Network))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         // locked outpoints
         manager
@@ -35,7 +35,7 @@ impl MigrationTrait for Migration {
                     .col(big_integer(BdkWalletLockedOutpoint::Vout))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -46,7 +46,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // local chain blocks
         manager
@@ -59,7 +59,7 @@ impl MigrationTrait for Migration {
                     .col(string(BdkBlock::BlockHash))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -69,7 +69,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // full transactions and their seen/evicted timestamps
         manager
@@ -85,7 +85,7 @@ impl MigrationTrait for Migration {
                     .col(string_null(BdkTx::LastEvicted))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -95,7 +95,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // floating txouts
         manager
@@ -110,7 +110,7 @@ impl MigrationTrait for Migration {
                     .col(binary(BdkTxout::Script))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -121,7 +121,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // anchors (transaction confirmations); references its transaction like BDK's own schema
         manager
@@ -144,7 +144,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -156,7 +156,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // last revealed index per descriptor
         manager
@@ -169,7 +169,7 @@ impl MigrationTrait for Migration {
                     .col(big_integer(BdkDescriptorLastRevealed::LastRevealed))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -179,7 +179,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         // bdk_chain also has a table for the derived SPK cache, which is left out: it is only
         // written when the wallet is built with `use_spk_cache`, which rgb-lib never enables
@@ -187,36 +187,36 @@ impl MigrationTrait for Migration {
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_table(
                 Table::drop()
                     .table(BdkDescriptorLastRevealed::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .drop_table(Table::drop().table(BdkAnchor::Table).to_owned())
-            .await?;
+            ?;
         manager
             .drop_table(Table::drop().table(BdkTxout::Table).to_owned())
-            .await?;
+            ?;
         manager
             .drop_table(Table::drop().table(BdkTx::Table).to_owned())
-            .await?;
+            ?;
         manager
             .drop_table(Table::drop().table(BdkBlock::Table).to_owned())
-            .await?;
+            ?;
         manager
             .drop_table(
                 Table::drop()
                     .table(BdkWalletLockedOutpoint::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .drop_table(Table::drop().table(BdkWallet::Table).to_owned())
-            .await?;
+            ?;
 
         Ok(())
     }

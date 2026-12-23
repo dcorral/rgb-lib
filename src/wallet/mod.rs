@@ -32,6 +32,8 @@ pub use crate::no_wallet::{
     RgbOperationInfo, RgbOutputInfo, RgbTransitionInfo, TransitionGlobal, TransitionMetadata,
     TransportEndpoint,
 };
+#[path = "../../prototype/common/store.rs"]
+mod store_facts;
 pub use backup::restore_backup;
 pub use multisig::{Cosigner, MultisigKeys, MultisigWallet};
 #[cfg(feature = "_online")]

@@ -416,7 +416,7 @@ impl ProxyClient {
     }
 
     fn file_size(path: &Path) -> Result<u64, Error> {
-        Ok(std::fs::metadata(path).map_err(Self::req_err)?.len())
+        Ok(memfs::metadata(path).map_err(Self::req_err)?.len())
     }
 
     fn call<P: Serialize, R: serde::de::DeserializeOwned>(
@@ -928,7 +928,7 @@ mod tests {
 
     #[test]
     fn post_consignment_tracks_reception() {
-        let tmp_path = tempfile::NamedTempFile::new().unwrap();
+        let tmp_path = memfs::tempfile::NamedTempFile::new().unwrap();
         let data = PostConsignmentData {
             invoice_id: s!("iid"),
             transfer_id: s!("123"),
@@ -997,7 +997,7 @@ mod tests {
 
     #[test]
     fn post_consignment_error() {
-        let tmp_path = tempfile::NamedTempFile::new().unwrap();
+        let tmp_path = memfs::tempfile::NamedTempFile::new().unwrap();
         let data = PostConsignmentData {
             invoice_id: s!("iid"),
             transfer_id: s!("123"),
@@ -1012,7 +1012,7 @@ mod tests {
 
     #[test]
     fn post_media_error() {
-        let tmp_path = tempfile::NamedTempFile::new().unwrap();
+        let tmp_path = memfs::tempfile::NamedTempFile::new().unwrap();
         assert_proxy_errors(|c| c.post_media("123", "456", tmp_path.path(), "00"));
     }
 

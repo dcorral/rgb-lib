@@ -25,7 +25,7 @@ pub use m20261124_120000_consignment_extension::Migration as ConsignmentExtensio
 
 pub struct Migrator;
 
-#[async_trait::async_trait]
+
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
         vec![

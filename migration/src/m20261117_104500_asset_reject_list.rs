@@ -29,7 +29,7 @@ fn json_to_url(json: &str) -> Option<String> {
 }
 
 /// The non-null values of the `column` column of the `asset` table, by row index.
-async fn asset_values(
+fn asset_values(
     manager: &SchemaManager<'_>,
     column: &str,
 ) -> Result<Vec<(i32, String)>, DbErr> {
@@ -39,15 +39,15 @@ async fn asset_values(
             manager.get_database_backend(),
             format!("SELECT idx, {column} FROM asset WHERE {column} IS NOT NULL"),
         ))
-        .await?;
+        ?;
     rows.iter()
         .map(|row| Ok((row.try_get("", "idx")?, row.try_get("", column)?)))
         .collect()
 }
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .alter_table(
                 Table::alter()
@@ -55,9 +55,9 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Asset::RejectList).json().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
 
-        for (idx, url) in asset_values(manager, "reject_list_url").await? {
+        for (idx, url) in asset_values(manager, "reject_list_url")? {
             manager
                 .exec_stmt(
                     Query::update()
@@ -66,7 +66,7 @@ impl MigrationTrait for Migration {
                         .and_where(Expr::col(Asset::Idx).eq(idx))
                         .to_owned(),
                 )
-                .await?;
+                ?;
         }
 
         manager
@@ -76,12 +76,12 @@ impl MigrationTrait for Migration {
                     .drop_column(Asset::RejectListUrl)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .alter_table(
                 Table::alter()
@@ -89,10 +89,10 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Asset::RejectListUrl).string().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         // reject lists kept by an EVM contract cannot be represented, so they are dropped
-        for (idx, json) in asset_values(manager, "reject_list").await? {
+        for (idx, json) in asset_values(manager, "reject_list")? {
             if let Some(url) = json_to_url(&json) {
                 manager
                     .exec_stmt(
@@ -102,7 +102,7 @@ impl MigrationTrait for Migration {
                             .and_where(Expr::col(Asset::Idx).eq(idx))
                             .to_owned(),
                     )
-                    .await?;
+                    ?;
             }
         }
 
@@ -113,7 +113,7 @@ impl MigrationTrait for Migration {
                     .drop_column(Asset::RejectList)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }

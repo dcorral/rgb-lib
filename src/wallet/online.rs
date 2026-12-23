@@ -596,7 +596,7 @@ pub trait WalletOnline: WalletOffline {
         r#type: WalletTransactionType,
     ) -> Result<(), Error> {
         let txid = psbt.unsigned_tx.compute_txid().to_string();
-        if self.get_transfer_dir(&txid).exists() {
+        if self.get_transfer_dir(&txid).fexists() {
             return Err(Error::WrongOperation { txid });
         }
         match txn.get_wallet_transaction_with_reserved_txos_by_txid(&txid)? {
@@ -1253,7 +1253,7 @@ pub trait WalletOnline: WalletOffline {
             && batch_transfer.txid.as_ref().is_some_and(|txid| {
                 self.get_transfer_dir(txid)
                     .join(SEND_CANCELLED_FILE)
-                    .exists()
+                    .fexists()
             })
     }
 
@@ -1426,7 +1426,7 @@ pub trait WalletOnline: WalletOffline {
         let medias = txn.iter_media()?;
         let media_dir = self.media_dir();
         for media in medias {
-            if !media_dir.join(media.digest).exists() {
+            if !media_dir.join(media.digest).fexists() {
                 return Err(Error::Inconsistency {
                     details: s!("DB media do not match with the ones stored in media directory"),
                 });
@@ -1623,7 +1623,7 @@ pub trait WalletOnline: WalletOffline {
     /// a previous version.
     fn get_signed_tx(&self, transfer_dir: &Path) -> Result<BdkTransaction, Error> {
         let tx_file = transfer_dir.join(SIGNED_TX_FILE);
-        if tx_file.exists() {
+        if tx_file.fexists() {
             let invalid = |e: String| Error::Internal {
                 details: format!("invalid signed TX: {e}"),
             };
@@ -1966,7 +1966,7 @@ pub trait WalletOnline: WalletOffline {
                 let digest = hex::encode(attachment.digest);
                 let media_path = self.media_dir().join(&digest);
                 // resolve media only if the file is not already present
-                if media_path.exists() {
+                if media_path.fexists() {
                     continue;
                 }
                 let proxy_client = ProxyClient::new(&data.proxy_url)?;
@@ -2296,7 +2296,7 @@ pub trait WalletOnline: WalletOffline {
             .expect("transfer should have a recipient ID");
         let consignment_path = self.get_receive_consignment_path(transfer);
         let valid_consignment_path = self.get_receive_valid_consignment_path(&consignment_path);
-        if valid_consignment_path.exists() {
+        if valid_consignment_path.fexists() {
             return ValidTransfer::load_file(&valid_consignment_path)
                 .map_err(|e| InternalError::from(e).into());
         }
@@ -2614,8 +2614,8 @@ pub trait WalletOnline: WalletOffline {
         // rolls back the `used` flag on the transfer transport endpoint
         let consignment_path = self.get_receive_consignment_path(&transfer);
         let consignment_meta_path = self.get_receive_consignment_meta_path(&transfer);
-        let data = if consignment_path.exists()
-            && consignment_meta_path.exists()
+        let data = if consignment_path.fexists()
+            && consignment_meta_path.fexists()
             && let Ok(meta_str) = fs::read_to_string(&consignment_meta_path)
             && let Ok(meta) = serde_json::from_str::<ReceivedConsignmentMeta>(&meta_str)
             && let Some(cached_transfer_id) = meta.transfer_id.clone()
@@ -3800,7 +3800,7 @@ pub trait WalletOnline: WalletOffline {
                     transfer,
                     &recipient_seed,
                     updated_batch_transfer,
-                    received_mint.is_some() || self.get_received_mint_path(transfer).exists(),
+                    received_mint.is_some() || self.get_received_mint_path(transfer).fexists(),
                 )
             };
         }
@@ -4650,7 +4650,7 @@ pub trait WalletOnline: WalletOffline {
         let signed_tx =
             paying_bundle.and_then(|paying_bundle| Self::donation_signed_tx(&paying_bundle.tx));
         // the mint paying the recipient was saved when the consignment was accepted
-        let mint_consignment = self.get_received_mint_path(&transfer).exists();
+        let mint_consignment = self.get_received_mint_path(&transfer).fexists();
 
         let mut updated_batch_transfer: DbBatchTransferActMod = batch_transfer.clone().into();
         let tte_data = txn.get_transfer_transport_endpoints_data(transfer.idx)?;
@@ -8114,7 +8114,7 @@ pub trait WalletOnline: WalletOffline {
         // it
         // TODO: replace with the operation journal (RGB-Tools/rgb-lib#128)
         let send_cancelled_file = transfer_dir.join(SEND_CANCELLED_FILE);
-        if send_cancelled_file.exists() {
+        if send_cancelled_file.fexists() {
             return Err(Error::SendCancelled);
         }
         let mark_send_cancelled = |details: &str| {
@@ -9228,7 +9228,7 @@ pub trait WalletOnline: WalletOffline {
         }
         let (_, transfer) =
             batch_transfer.get_incoming_transfer(&db_data.asset_transfers, &db_data.transfers)?;
-        Ok(transfer.recipient_id.is_some() && self.get_received_mint_path(&transfer).exists())
+        Ok(transfer.recipient_id.is_some() && self.get_received_mint_path(&transfer).fexists())
     }
 
     /// The circulating supply the bridge contract at `contract` accounts as of the latest block

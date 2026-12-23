@@ -508,7 +508,7 @@ pub(crate) const FASCIA_MAX_LEN: usize = amplify::confinement::U32;
 
 /// Check the file at the given path exists.
 pub(crate) fn check_file_exists(file_path: &str) -> Result<(), Error> {
-    if !Path::new(file_path).exists() {
+    if !Path::new(file_path).fexists() {
         return Err(Error::InvalidFilePath {
             file_path: file_path.to_string(),
         });
@@ -519,7 +519,10 @@ pub(crate) fn check_file_exists(file_path: &str) -> Result<(), Error> {
 /// Read a fascia file, which is strict-encoded like every other RGB container.
 #[cfg(feature = "wallet")]
 pub(crate) fn read_fascia(path: &Path) -> Result<Fascia, Error> {
-    Fascia::strict_deserialize_from_file::<FASCIA_MAX_LEN>(path).map_err(|e| Error::Internal {
+    let bytes = amplify::confinement::Confined::try_from(fs::read(path)?).map_err(|e| Error::Internal {
+        details: format!("fascia too large: {e}"),
+    })?;
+    Fascia::from_strict_serialized::<FASCIA_MAX_LEN>(bytes).map_err(|e| Error::Internal {
         details: format!("cannot read fascia {}: {e}", path.display()),
     })
 }

@@ -3,9 +3,9 @@ use sea_orm_migration::{prelude::*, sea_orm::ConnectionTrait};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         // move `incoming` from the transfer table up to the batch_transfer table: all transfers
         // belonging to the same batch transfer always share the same `incoming` value, so the flag
         // is really a property of the batch transfer
@@ -23,7 +23,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         // backfill from any child transfer
         manager
@@ -41,7 +41,7 @@ impl MigrationTrait for Migration {
                      true \
                  )",
             )
-            .await?;
+            ?;
 
         // drop the old column from the transfer table
         manager
@@ -51,12 +51,12 @@ impl MigrationTrait for Migration {
                     .drop_column(Transfer::Incoming)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         // re-add the column on the transfer table
         manager
             .alter_table(
@@ -70,7 +70,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         // backfill each transfer from its batch transfer
         manager
@@ -85,7 +85,7 @@ impl MigrationTrait for Migration {
                      LIMIT 1 \
                  )",
             )
-            .await?;
+            ?;
 
         // drop the column from the batch_transfer table
         manager
@@ -95,7 +95,7 @@ impl MigrationTrait for Migration {
                     .drop_column(BatchTransfer::Incoming)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }

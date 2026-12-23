@@ -23,9 +23,9 @@ use sea_orm_migration::{prelude::*, schema::*};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
@@ -36,7 +36,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbSchema::SchemaBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -49,7 +49,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbGenesis::GenesisBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -61,7 +61,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbBundle::BundleBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -76,7 +76,7 @@ impl MigrationTrait for Migration {
                     .col(binary_null(RgbWitness::SpvProofBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -88,7 +88,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbAluvmLib::AluvmLibBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -100,7 +100,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbTypeLib::TypeLibBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_table(
                 Table::create()
@@ -111,7 +111,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbSchemaTypeLib::TypeLibId))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -122,7 +122,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -134,7 +134,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbSecretSeal::GraphSealBlob))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -165,7 +165,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -175,7 +175,7 @@ impl MigrationTrait for Migration {
                     .col(RgbWitnessOrd::Height)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -186,7 +186,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbInvalidOp::Opid).unique_key())
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -209,7 +209,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -222,7 +222,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -249,7 +249,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -262,7 +262,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -275,7 +275,7 @@ impl MigrationTrait for Migration {
                     .col(RgbAssignment::SealVout)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -286,7 +286,7 @@ impl MigrationTrait for Migration {
                     .col(RgbAssignment::SealVout)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -296,7 +296,7 @@ impl MigrationTrait for Migration {
                     .col(RgbAssignment::SealVout)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -307,7 +307,7 @@ impl MigrationTrait for Migration {
                     .and_where(Expr::col(RgbAssignment::SealTxid).is_null())
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -319,7 +319,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbBundleContract::ContractId))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -331,7 +331,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbBundleWitness::Txid))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -342,7 +342,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -351,7 +351,7 @@ impl MigrationTrait for Migration {
                     .col(RgbBundleWitness::Txid)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -363,7 +363,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbOpBundle::BundleId))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -372,7 +372,7 @@ impl MigrationTrait for Migration {
                     .col(RgbOpBundle::BundleId)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -387,7 +387,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbOpInput::ChildBundleId))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -400,7 +400,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -409,7 +409,7 @@ impl MigrationTrait for Migration {
                     .col(RgbOpInput::ChildOpid)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -423,7 +423,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbOutpointOpout::Opout))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -436,7 +436,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -446,7 +446,7 @@ impl MigrationTrait for Migration {
                     .col(RgbOutpointOpout::Vout)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -459,7 +459,7 @@ impl MigrationTrait for Migration {
                     .col(binary(RgbSecretSealOpout::Opout))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -471,12 +471,12 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         for table in [
             RgbSecretSealOpout::Table.into_iden(),
             RgbOutpointOpout::Table.into_iden(),
@@ -499,7 +499,7 @@ impl MigrationTrait for Migration {
         ] {
             manager
                 .drop_table(Table::drop().table(table).to_owned())
-                .await?;
+                ?;
         }
         Ok(())
     }

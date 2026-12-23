@@ -38,7 +38,7 @@ pub(crate) fn create_dir_synced(dir: &Path) -> Result<(), io::Error> {
     };
     match fs::create_dir(dir) {
         Ok(()) => {}
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && dir.is_dir() => {}
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && dir.fis_dir() => {}
         Err(e) => return Err(e),
     }
     sync_dir(parent)
@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"world!!");
         // no temp file is left behind
         let tmp = path.parent().unwrap().join(".f.bin.tmp");
-        assert!(!tmp.exists());
+        assert!(!tmp.fexists());
         // a failing write leaves the previous file intact and no partial temp file behind
         let res = atomic_write_with(&path, |tmp| {
             fs::write(tmp, b"partial")?;
@@ -169,7 +169,7 @@ mod tests {
         });
         assert!(matches!(res, Err(Error::Internal { .. })));
         assert_eq!(fs::read(&path).unwrap(), b"world!!");
-        assert!(!tmp.exists());
+        assert!(!tmp.fexists());
     }
 
     #[cfg(unix)]
@@ -238,7 +238,7 @@ mod tests {
             fs::metadata(&path).unwrap().permissions().readonly(),
             cfg!(not(target_os = "windows"))
         );
-        assert!(!atomic_tmp_path(&path).unwrap().exists());
+        assert!(!atomic_tmp_path(&path).unwrap().fexists());
 
         // an existing writable file: its permissions take precedence over the ones of the
         // read-only temp file
@@ -271,7 +271,7 @@ mod tests {
             atomic_write(&missing_parent.join("f.bin"), b"data"),
             Err(Error::IO { .. })
         ));
-        assert!(!missing_parent.exists());
+        assert!(!missing_parent.fexists());
     }
 
     #[cfg(unix)]

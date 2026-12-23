@@ -1513,7 +1513,7 @@ mod tests {
 
         // not a fascia
         let file = tempfile::NamedTempFile::with_prefix("inspect_fascia::").unwrap();
-        std::fs::write(file.path(), b"not a fascia").unwrap();
+        memfs::write(file.path(), b"not a fascia").unwrap();
         let file_path = file.path().to_string_lossy().to_string();
         let result = inspect(PSBT, &file_path);
         assert!(matches!(result, Err(Error::InvalidFilePath { file_path: f }) if f == file_path));
@@ -1592,7 +1592,7 @@ mod tests {
 
         // not a consignment
         let file = tempfile::NamedTempFile::with_prefix("inspect_consignment::").unwrap();
-        std::fs::write(file.path(), b"not a consignment").unwrap();
+        memfs::write(file.path(), b"not a consignment").unwrap();
         let file_path = file.path().to_string_lossy().to_string();
         let result = inspect_consignment(file_path.clone(), BundleFilter::All);
         assert_matches!(result, Err(Error::InvalidConsignment));

@@ -1229,12 +1229,12 @@ impl MultisigWallet {
             });
         }
         let filepath = self.get_cached_file_path(&file_metadata.file_id);
-        if filepath.exists() {
+        if filepath.fexists() {
             return Ok(filepath);
         }
         if matches!(file_metadata.r#type, FileType::Media) {
             let media_path = self.get_media_dir().join(&file_metadata.file_id);
-            if media_path.exists() {
+            if media_path.fexists() {
                 return Ok(media_path);
             }
         }
@@ -1817,7 +1817,7 @@ impl MultisigWallet {
                 });
             }
             let media_path = media_dir.join(&media_digest);
-            if !media_path.exists() {
+            if !media_path.fexists() {
                 fs::rename(&media_file.filepath, media_path)?;
             }
         }
@@ -2054,7 +2054,7 @@ impl MultisigWallet {
         // cleanup cache for approved or discarded operations
         if op.status == OperationStatus::Approved || op.status == OperationStatus::Discarded {
             let ops_dir = self.get_hub_ops_dir();
-            if ops_dir.exists() {
+            if ops_dir.fexists() {
                 for entry in fs::read_dir(&ops_dir)? {
                     fs::remove_file(entry?.path())?;
                 }

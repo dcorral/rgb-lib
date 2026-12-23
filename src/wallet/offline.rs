@@ -476,7 +476,7 @@ pub trait WalletOffline: WalletBackup {
         &self,
         original_file_path: P,
     ) -> Result<(Attachment, Media), Error> {
-        if !original_file_path.as_ref().exists() {
+        if !original_file_path.as_ref().fexists() {
             return Err(Error::InvalidFilePath {
                 file_path: original_file_path.as_ref().to_string_lossy().to_string(),
             });
@@ -2414,7 +2414,7 @@ pub trait WalletOffline: WalletBackup {
             for attachment in attachments {
                 let digest = hex::encode(attachment.digest);
                 let media_path = self.media_dir().join(&digest);
-                if media_path.exists() {
+                if media_path.fexists() {
                     continue;
                 }
                 match provided_map.get(&digest) {
@@ -2951,7 +2951,7 @@ pub trait WalletOffline: WalletBackup {
     /// The details of the mint received by `transfer`, saved once the wallet has checked it.
     fn read_received_mint(&self, transfer: &DbTransfer) -> Result<Option<ReceivedMint>, Error> {
         let path = self.get_received_mint_path(transfer);
-        if !path.exists() {
+        if !path.fexists() {
             return Ok(None);
         }
         let received_mint =
@@ -3095,7 +3095,7 @@ pub trait WalletOffline: WalletBackup {
         }
         // a consignment is only reported if it's on disk, as the PSBT is: a transfer still waiting
         // for the counterparty has received none yet, and one that failed before that never will
-        .filter(|p| p.exists())
+        .filter(|p| p.fexists())
         .map(|p| p.to_string_lossy().to_string());
 
         let psbt_path = match &kind {
@@ -3107,7 +3107,7 @@ pub trait WalletOffline: WalletBackup {
                 .txid
                 .as_ref()
                 .map(|txid| self.get_transfer_dir(txid).join(UNSIGNED_PSBT_FILE))
-                .filter(|p| p.exists())
+                .filter(|p| p.fexists())
                 .map(|p| p.to_string_lossy().to_string()),
             TransferKind::ReceiveBlind | TransferKind::ReceiveWitness | TransferKind::Issuance => {
                 None
@@ -3617,7 +3617,7 @@ pub trait WalletOffline: WalletBackup {
 
     fn get_transfer_end_data_by_txid(&self, txid: String) -> Result<TransferEndData, Error> {
         let transfer_dir = self.get_transfer_dir(&txid);
-        if !transfer_dir.exists() {
+        if !transfer_dir.fexists() {
             return Err(Error::UnknownTransfer { txid });
         }
 
@@ -3639,7 +3639,7 @@ pub trait WalletOffline: WalletBackup {
     /// consignments, which it may then have handed out: it saves the signed TX right after
     /// generating them, before anything else.
     fn send_end_attempted(&self, transfer_dir: &Path) -> bool {
-        transfer_dir.join(SIGNED_TX_FILE).exists()
+        transfer_dir.join(SIGNED_TX_FILE).fexists()
     }
 
     /// Generate the consignments of an operation, one per asset, into its transfer directory.
@@ -3661,7 +3661,7 @@ pub trait WalletOffline: WalletBackup {
         for (asset_id, transfer_info) in transfer_info_map {
             let asset_transfer_dir = self.get_asset_transfer_dir(transfer_dir, asset_id);
             let consignment_path = self.get_send_consignment_path_impl(&asset_transfer_dir);
-            if keep_existing && consignment_path.exists() {
+            if keep_existing && consignment_path.fexists() {
                 continue;
             }
             let contract_id = transfer_info.asset_info.contract_id;
@@ -3823,7 +3823,7 @@ pub trait RgbWalletOpsOffline: WalletOffline + WalletBackup {
         let txn = self.database().begin_transaction()?;
         txn.check_asset_exists(asset_id.clone())?;
         let destination_dir_path = Path::new(&destination_dir);
-        if !destination_dir_path.is_dir() {
+        if !destination_dir_path.fis_dir() {
             return Err(Error::InvalidFilePath {
                 file_path: destination_dir,
             });

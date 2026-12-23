@@ -73,13 +73,13 @@ impl DbTxn {
     }
 }
 
-async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, Error> {
+fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, Error> {
     let mut changeset = ChangeSet::default();
 
     // wallet-level data
     if let Some(row) = BdkWalletEntity::find_by_id(BDK_WALLET_ID)
         .one(connection)
-        .await?
+        ?
     {
         changeset.descriptor = row
             .descriptor
@@ -99,7 +99,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
     }
 
     // locked outpoints
-    for row in BdkWalletLockedOutpoint::find().all(connection).await? {
+    for row in BdkWalletLockedOutpoint::find().all(connection)? {
         let outpoint = OutPoint::new(
             Txid::from_str(&row.txid).map_err(InternalError::from)?,
             row.vout,
@@ -108,7 +108,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
     }
 
     // local chain
-    for row in BdkBlock::find().all(connection).await? {
+    for row in BdkBlock::find().all(connection)? {
         let hash = BlockHash::from_str(&row.block_hash).map_err(InternalError::from)?;
         changeset
             .local_chain
@@ -117,7 +117,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
     }
 
     // tx graph
-    for row in BdkTx::find().all(connection).await? {
+    for row in BdkTx::find().all(connection)? {
         let txid = Txid::from_str(&row.txid).map_err(InternalError::from)?;
         if let Some(raw_tx) = row.raw_tx {
             changeset.tx_graph.txs.insert(Arc::new(decode_tx(&raw_tx)?));
@@ -141,7 +141,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
                 .insert(txid, last_evicted.parse().map_err(InternalError::from)?);
         }
     }
-    for row in BdkTxout::find().all(connection).await? {
+    for row in BdkTxout::find().all(connection)? {
         let outpoint = OutPoint::new(
             Txid::from_str(&row.txid).map_err(InternalError::from)?,
             row.vout,
@@ -154,7 +154,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
             },
         );
     }
-    for row in BdkAnchor::find().all(connection).await? {
+    for row in BdkAnchor::find().all(connection)? {
         let txid = Txid::from_str(&row.txid).map_err(InternalError::from)?;
         let hash = BlockHash::from_str(&row.block_hash).map_err(InternalError::from)?;
         changeset.tx_graph.anchors.insert((
@@ -170,7 +170,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
     }
 
     // indexer (`spk_cache` is left out, see the module note)
-    for row in BdkDescriptorLastRevealed::find().all(connection).await? {
+    for row in BdkDescriptorLastRevealed::find().all(connection)? {
         let descriptor_id =
             DescriptorId::from_str(&row.descriptor_id).map_err(InternalError::from)?;
         changeset
@@ -182,7 +182,7 @@ async fn load_changeset(connection: &DatabaseTransaction) -> Result<ChangeSet, E
     Ok(changeset)
 }
 
-async fn persist_changeset(
+fn persist_changeset(
     connection: &DatabaseTransaction,
     changeset: &ChangeSet,
 ) -> Result<(), Error> {
@@ -199,7 +199,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
     if let Some(change_descriptor) = &changeset.change_descriptor {
         BdkWalletEntity::insert(bdk_wallet_entity::ActiveModel {
@@ -213,7 +213,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
     if let Some(network) = &changeset.network {
         BdkWalletEntity::insert(bdk_wallet_entity::ActiveModel {
@@ -227,7 +227,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
 
     // locked outpoints
@@ -247,7 +247,7 @@ async fn persist_changeset(
                 .to_owned(),
             )
             .exec(connection)
-            .await;
+            ;
             // this returns RecordNotInserted if the outpoint is already stored and on_conflict is
             // do_nothing, which is the intended outcome for insert-or-ignore
             match res {
@@ -259,7 +259,7 @@ async fn persist_changeset(
                 .filter(bdk_wallet_locked_outpoint::Column::Txid.eq(outpoint.txid.to_string()))
                 .filter(bdk_wallet_locked_outpoint::Column::Vout.eq(outpoint.vout))
                 .exec(connection)
-                .await?;
+                ?;
         }
     }
 
@@ -278,13 +278,13 @@ async fn persist_changeset(
                         .to_owned(),
                 )
                 .exec(connection)
-                .await?;
+                ?;
             }
             None => {
                 BdkBlock::delete_many()
                     .filter(bdk_block::Column::BlockHeight.eq(*height))
                     .exec(connection)
-                    .await?;
+                    ?;
             }
         }
     }
@@ -342,7 +342,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
     for (outpoint, txout) in &changeset.tx_graph.txouts {
         BdkTxout::insert(bdk_txout::ActiveModel {
@@ -358,7 +358,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
     for (anchor, txid) in &changeset.tx_graph.anchors {
         BdkAnchor::insert(bdk_anchor::ActiveModel {
@@ -378,7 +378,7 @@ async fn persist_changeset(
             .to_owned(),
         )
         .exec(connection)
-        .await?;
+        ?;
     }
 
     // indexer (`spk_cache` is left out, see the module note)
@@ -407,7 +407,7 @@ async fn persist_changeset(
                 .to_owned(),
         )
         .exec(connection)
-        .await;
+        ;
         // the guarded update touches no row when the stored index is already the greater one
         match res {
             Ok(_) | Err(DbErr::RecordNotInserted) => {}

@@ -3,9 +3,9 @@ use sea_orm_migration::{prelude::*, schema::*, sea_orm::ConnectionTrait};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         // reserved TXOs can now also be reserved for a batch transfer: rename `reserved_for` to
         // `reserved_for_vanilla` (referring to a wallet transaction) and add
         // `reserved_for_colored` (referring to a batch transfer), exactly one of them being set
@@ -18,7 +18,7 @@ impl MigrationTrait for Migration {
                     .table(ReservedTxo::Table, ReservedTxoOld::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .drop_index(
                 sea_query::Index::drop()
@@ -26,8 +26,8 @@ impl MigrationTrait for Migration {
                     .table(ReservedTxoOld::Table)
                     .to_owned(),
             )
-            .await?;
-        create_reserved_txo_table(manager).await?;
+            ?;
+        create_reserved_txo_table(manager)?;
 
         // all existing rows are reserved for a wallet transaction
         manager
@@ -38,23 +38,23 @@ impl MigrationTrait for Migration {
                  FROM reserved_txo_old \
                  WHERE reserved_for IS NOT NULL",
             )
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(ReservedTxoOld::Table).to_owned())
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .rename_table(
                 Table::rename()
                     .table(ReservedTxo::Table, ReservedTxoOld::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .drop_index(
                 sea_query::Index::drop()
@@ -62,7 +62,7 @@ impl MigrationTrait for Migration {
                     .table(ReservedTxoOld::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_table(
                 Table::create()
@@ -82,8 +82,8 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
-        create_reserved_txo_index(manager).await?;
+            ?;
+        create_reserved_txo_index(manager)?;
 
         // reservations for batch transfers can't be represented anymore
         manager
@@ -94,17 +94,17 @@ impl MigrationTrait for Migration {
                  FROM reserved_txo_old \
                  WHERE reserved_for_vanilla IS NOT NULL",
             )
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(ReservedTxoOld::Table).to_owned())
-            .await?;
+            ?;
 
         Ok(())
     }
 }
 
-async fn create_reserved_txo_table(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
+fn create_reserved_txo_table(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
     manager
         .create_table(
             Table::create()
@@ -142,11 +142,11 @@ async fn create_reserved_txo_table(manager: &SchemaManager<'_>) -> Result<(), Db
                 )
                 .to_owned(),
         )
-        .await?;
-    create_reserved_txo_index(manager).await
+        ?;
+    create_reserved_txo_index(manager)
 }
 
-async fn create_reserved_txo_index(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
+fn create_reserved_txo_index(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
     manager
         .create_index(
             sea_query::Index::create()
@@ -157,7 +157,7 @@ async fn create_reserved_txo_index(manager: &SchemaManager<'_>) -> Result<(), Db
                 .unique()
                 .clone(),
         )
-        .await
+        
 }
 
 #[derive(DeriveIden)]

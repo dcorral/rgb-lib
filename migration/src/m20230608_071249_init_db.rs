@@ -3,9 +3,9 @@ use sea_orm_migration::{prelude::*, schema::*};
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
@@ -20,7 +20,7 @@ impl MigrationTrait for Migration {
                     .col(boolean(Txo::PendingWitness))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -31,7 +31,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -43,7 +43,7 @@ impl MigrationTrait for Migration {
                     .col(string(Media::Mime))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -71,7 +71,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -87,7 +87,7 @@ impl MigrationTrait for Migration {
                     .col(tiny_unsigned(BatchTransfer::MinConfirmations))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -116,7 +116,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -146,7 +146,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -171,7 +171,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -183,7 +183,7 @@ impl MigrationTrait for Migration {
                     .col(string(TransportEndpoint::Endpoint))
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -194,7 +194,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -229,7 +229,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 sea_query::Index::create()
@@ -240,7 +240,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -265,7 +265,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -294,7 +294,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -306,7 +306,7 @@ impl MigrationTrait for Migration {
                     .col(tiny_unsigned(WalletTransaction::Type))
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -317,7 +317,7 @@ impl MigrationTrait for Migration {
                     .col(string(PendingWitnessScript::Script).unique_key())
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .create_index(
@@ -328,7 +328,7 @@ impl MigrationTrait for Migration {
                     .col(Coloring::TxoIdx)
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_table(
@@ -340,25 +340,25 @@ impl MigrationTrait for Migration {
                     .col(string(BackupInfo::LastOperationTimestamp))
                     .to_owned(),
             )
-            .await
+            
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_table(Table::drop().table(Coloring::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(Txo::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(TokenMedia::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(Token::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(
@@ -366,43 +366,43 @@ impl MigrationTrait for Migration {
                     .table(TransferTransportEndpoint::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(Transfer::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(AssetTransfer::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(BatchTransfer::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(Asset::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(Media::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(TransportEndpoint::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(WalletTransaction::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(PendingWitnessScript::Table).to_owned())
-            .await?;
+            ?;
 
         manager
             .drop_table(Table::drop().table(BackupInfo::Table).to_owned())
-            .await
+            
     }
 }
 

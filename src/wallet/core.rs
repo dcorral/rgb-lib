@@ -87,7 +87,7 @@ impl WalletManifest {
     }
 
     pub(crate) fn exists(wallet_dir: &Path) -> bool {
-        Self::path(wallet_dir).exists()
+        Self::path(wallet_dir).fexists()
     }
 
     pub(crate) fn write(&self, wallet_dir: &Path) -> Result<(), Error> {
@@ -98,7 +98,7 @@ impl WalletManifest {
 
     pub(crate) fn read(wallet_dir: &Path) -> Result<Self, Error> {
         let manifest_path = Self::path(wallet_dir);
-        if !manifest_path.exists() {
+        if !manifest_path.fexists() {
             return Err(Error::InexistentWalletManifest {
                 path: manifest_path.to_string_lossy().to_string(),
             });
@@ -238,7 +238,7 @@ pub struct SyncOptions {
 pub struct WalletInternals {
     pub(crate) wallet_data: WalletData,
     pub(crate) logger: Logger,
-    pub(crate) _logger_guard: AsyncGuard,
+    pub(crate) _logger_guard: (),
     pub(crate) database: Arc<RgbLibDatabase>,
     pub(crate) wallet_dir: PathBuf,
     pub(crate) bdk_wallet: BdkWallet,
@@ -305,13 +305,33 @@ pub(crate) fn setup_rgb(
 
 /// Whether the wallet directory already holds the wallet DB, i.e. the wallet already exists.
 pub(crate) fn db_exists(wallet_dir: &Path) -> bool {
-    wallet_dir.join(RGB_LIB_DB_NAME).exists()
+    wallet_dir.join(RGB_LIB_DB_NAME).fexists()
+}
+
+/// Copy the database file of the wallet directory into SQLite's in-memory VFS.
+fn db_file_to_sqlite(wallet_dir: &Path) -> Result<(), Error> {
+    let path = wallet_dir.join(RGB_LIB_DB_NAME);
+    let vfs = sqlite_wasm_rs::MemVfsUtil::<sqlite_wasm_rs::WasmOsCallback>::new();
+    let name = path.to_string_lossy().into_owned();
+    if path.fexists() && !vfs.exists(&name) {
+        vfs.import_db(&name, &fs::read(&path)?).map_err(|e| Error::Internal { details: format!("import: {e:?}") })?;
+    }
+    Ok(())
+}
+
+/// Copy the database out of SQLite's in-memory VFS into the wallet directory.
+pub(crate) fn sqlite_to_db_file(wallet_dir: &Path) -> Result<(), Error> {
+    let path = wallet_dir.join(RGB_LIB_DB_NAME);
+    let vfs = sqlite_wasm_rs::MemVfsUtil::<sqlite_wasm_rs::WasmOsCallback>::new();
+    let bytes = vfs.export_db(&path.to_string_lossy()).map_err(|e| Error::Internal { details: format!("export: {e:?}") })?;
+    Ok(fs::write(path, bytes)?)
 }
 
 pub(crate) fn setup_db<P: AsRef<Path>>(wallet_dir: P) -> Result<RgbLibDatabase, Error> {
     let db_path = wallet_dir.as_ref().join(RGB_LIB_DB_NAME);
     let display_db_path = adjust_canonicalization(db_path);
     let connection_string = format!("sqlite:{display_db_path}?mode=rwc");
+    db_file_to_sqlite(wallet_dir.as_ref())?;
     let mut opt = ConnectOptions::new(connection_string);
     opt.max_connections(1)
         .min_connections(0)
@@ -367,7 +387,7 @@ fn rename_legacy_consignment_files(wallet_dir: &Path) -> Result<(), Error> {
 /// Symlinks are skipped, never followed, as in a tampered-with wallet dir they could lead anywhere.
 fn subdirs(dir: &Path) -> Result<Vec<PathBuf>, Error> {
     let mut dirs = vec![];
-    if !dir.is_dir() {
+    if !dir.fis_dir() {
         return Ok(dirs);
     }
     for entry in fs::read_dir(dir)? {
@@ -382,7 +402,7 @@ fn subdirs(dir: &Path) -> Result<Vec<PathBuf>, Error> {
 /// Rename the regular files directly inside `dir` that `new_path` gives a new path, syncing `dir`
 /// if any was renamed.
 fn rename_files(dir: &Path, new_path: impl Fn(&Path) -> Option<PathBuf>) -> Result<(), Error> {
-    if !dir.is_dir() {
+    if !dir.fis_dir() {
         return Ok(());
     }
     let mut renamed = false;
@@ -427,7 +447,7 @@ fn import_legacy_bdk_store(
     let mut imported = false;
     for name in [BDK_DB_NAME.to_string(), format!("{BDK_DB_NAME}_watch_only")] {
         let path = wallet_dir.join(name);
-        if !path.exists() {
+        if !path.fexists() {
             continue;
         }
         // a truncated trailing entry still leaves the earlier ones usable, so take the partial
@@ -499,7 +519,7 @@ pub(crate) fn setup_bdk<P: AsRef<Path>>(
     let pending_path = wallet_dir.as_ref().join(BDK_PENDING_FILE);
     let pending_tmp_path = atomic_tmp_path(&pending_path)?;
     for pending_file in [pending_path, pending_tmp_path] {
-        if !pending_file.exists() {
+        if !pending_file.fexists() {
             continue;
         }
         // a file that fails to parse was still being written when the crash happened, so its
@@ -542,7 +562,7 @@ pub(crate) fn lock_wallet_dir(
     create: bool,
 ) -> Result<(PathBuf, fs::File), Error> {
     let (wallet_dir, lock) = lock_wallet_dir_for_restore(data_dir, fingerprint, create)?;
-    if wallet_dir.join(WALLET_RESTORE_MARKER).try_exists()? {
+    if wallet_dir.join(WALLET_RESTORE_MARKER).ftry_exists()? {
         return Err(Error::WalletRestoreIncomplete {
             path: wallet_dir.to_string_lossy().into_owned(),
         });
@@ -565,14 +585,14 @@ pub(crate) fn lock_wallet_dir_for_restore(
         return Err(Error::InvalidFingerprint);
     }
     let data_dir_path = Path::new(data_dir);
-    if !data_dir_path.exists() {
+    if !data_dir_path.fexists() {
         return Err(Error::InexistentDataDir);
     }
     let data_dir_path = fs::canonicalize(data_dir_path)?;
     let wallet_dir = data_dir_path.join(fingerprint);
     if create {
         create_dir_synced(&wallet_dir)?;
-    } else if !wallet_dir.exists() {
+    } else if !wallet_dir.fexists() {
         return Err(Error::InexistentWalletManifest {
             path: wallet_dir
                 .join(WALLET_MANIFEST_FILE)
@@ -601,7 +621,7 @@ static PANIC_HOOK_LOCK: Mutex<()> = Mutex::new(());
 pub(crate) fn setup_new_wallet(
     wallet_data: &WalletData,
     wallet_dir: &Path,
-) -> Result<(Logger, AsyncGuard), Error> {
+) -> Result<(Logger, ()), Error> {
     if wallet_data.max_allocations_per_utxo == 0 {
         return Err(Error::NoMaxAllocationsPerUtxo);
     }

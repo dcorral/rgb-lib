@@ -368,10 +368,10 @@ pub(crate) fn encrypt_to_tempfile(
     plaintext_path: &Path,
     sym_key: &[u8; 32],
     plaintext_hash_hex: &str,
-) -> Result<tempfile::NamedTempFile, Error> {
+) -> Result<memfs::tempfile::NamedTempFile, Error> {
     let plaintext_sha256 = decode_hash_hex(plaintext_hash_hex)?;
     let plaintext = fs::File::open(plaintext_path)?;
-    let mut tmp = tempfile::NamedTempFile::new()?;
+    let mut tmp = memfs::tempfile::NamedTempFile::new()?;
     encrypt_stream(plaintext, &mut tmp, sym_key, &plaintext_sha256)?;
     Ok(tmp)
 }
@@ -589,7 +589,7 @@ mod tests {
         let (a, b) = keys();
         let k = derive_shared(&a, &b.verifying_key()).unwrap();
         let pt: Vec<u8> = (0..CHUNK + 123).map(|i| (i % 253) as u8).collect();
-        let mut plain = tempfile::NamedTempFile::new().unwrap();
+        let mut plain = memfs::tempfile::NamedTempFile::new().unwrap();
         plain.write_all(&pt).unwrap();
         let hash = sha256_digest(&pt);
         let enc = encrypt_to_tempfile(plain.path(), &k.sym_key, &hex::encode(hash)).unwrap();

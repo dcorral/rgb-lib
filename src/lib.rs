@@ -263,7 +263,7 @@ use std::{
 };
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    fmt, fs,
+    fmt,
     io::{self, Read, Seek},
     num::NonZeroU32,
     path::Path,
@@ -280,6 +280,8 @@ use std::{
 // also needed without the wallet, to fill in the SPV proofs a consignment is missing
 #[cfg(any(feature = "wallet", feature = "_validation"))]
 use std::{collections::BTreeSet, time::Duration};
+
+use memfs::{self as fs, PathMem as _};
 
 use amplify::confinement::MediumOrdMap;
 #[cfg(test)]
@@ -497,7 +499,7 @@ use sha2::{Digest, Sha256};
 #[cfg(feature = "wallet")]
 use slog::{Drain, Logger, debug, error, info, o, warn};
 #[cfg(feature = "wallet")]
-use slog_async::AsyncGuard;
+//use slog_async::AsyncGuard;
 #[cfg(feature = "wallet")]
 use slog_term::{FullFormat, PlainDecorator};
 #[cfg(all(test, feature = "wallet"))]
@@ -512,13 +514,13 @@ use strict_encoding::{FieldName, StrictEncode};
 #[cfg(feature = "wallet")]
 use strict_types::{TypeLib, TypeLibId};
 #[cfg(feature = "wallet")]
-use tempfile::{NamedTempFile, TempDir};
+use memfs::tempfile::{NamedTempFile, TempDir};
 #[cfg(feature = "wallet")]
 use time::OffsetDateTime;
 #[cfg(feature = "_online")]
 use url::Url;
 #[cfg(feature = "wallet")]
-use walkdir::WalkDir;
+use memfs::walkdir::WalkDir;
 #[cfg(feature = "_online")]
 use x25519_dalek::{PublicKey as X25519Public, StaticSecret as X25519Secret};
 #[cfg(feature = "wallet")]

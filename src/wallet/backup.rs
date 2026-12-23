@@ -109,7 +109,7 @@ pub trait WalletBackup: WalletCore {
         // setup
         info!(self.logger(), "starting backup...");
         let backup_file = PathBuf::from(&backup_path);
-        if backup_file.exists() {
+        if backup_file.fexists() {
             Err(Error::FileAlreadyExists {
                 path: backup_path.to_string(),
             })?;
@@ -140,6 +140,8 @@ pub trait WalletBackup: WalletCore {
             version: BACKUP_VERSION,
         };
 
+        // the database lives in SQLite's in-memory VFS
+        core::sqlite_to_db_file(self.wallet_dir())?;
         // create zip archive of wallet data
         debug!(
             self.logger(),
@@ -349,7 +351,7 @@ fn validate_restore_archive(zip_path: &PathBuf, fingerprint: &str) -> Result<(),
 
 fn lock_empty_restore_dir(target_dir: &str, fingerprint: &str) -> Result<fs::File, Error> {
     let (wallet_dir, lock) = core::lock_wallet_dir_for_restore(target_dir, fingerprint, false)?;
-    if wallet_dir.join(core::WALLET_RESTORE_MARKER).try_exists()? {
+    if wallet_dir.join(core::WALLET_RESTORE_MARKER).ftry_exists()? {
         cleanup_incomplete_restore(&wallet_dir)?;
     }
     // A constructor may have acquired and released the lock after we created the directory.
@@ -398,7 +400,7 @@ fn with_restore_dir(
         // Stage inside the locked directory to guarantee the same filesystem, including when
         // the wallet directory is a symlink or mount point. The marker guards recovery if the
         // process exits during extraction or publication; it does not ensure power-loss durability.
-        let staging_dir = tempfile::tempdir_in(&wallet_dir)?;
+        let staging_dir = memfs::tempfile::tempdir_in(&wallet_dir)?;
         restore(staging_dir.path())?;
         let staged_wallet = staging_dir.path().join(fingerprint);
         // Preserve the destination lockfile's inode by publishing entries, not the directory.
@@ -425,7 +427,7 @@ fn with_restore_dir(
 
 pub(crate) fn get_backup_paths(tmp_base_path: &Path) -> Result<BackupPaths, Error> {
     fs::create_dir_all(tmp_base_path)?;
-    let tempdir = tempfile::tempdir_in(tmp_base_path)?;
+    let tempdir = memfs::tempfile::tempdir_in(tmp_base_path)?;
     let encrypted = tempdir.path().join("backup.enc");
     let backup_pub_data = tempdir.path().join("backup.pub_data");
     let zip = tempdir.path().join("backup.zip");
@@ -481,7 +483,7 @@ pub(crate) fn zip_dir(
         let path = entry.path();
         let name = path.strip_prefix(prefix).map_err(InternalError::from)?;
         let name_str = name.to_str().ok_or_else(|| InternalError::Unexpected)?;
-        if path.is_file() {
+        if path.fis_file() {
             if path.ends_with(LOG_FILE)
                 || (path.parent() == Some(path_in.as_path())
                     && path.file_name().is_some_and(|n| {
@@ -556,7 +558,7 @@ pub(crate) fn unzip(zip_path: &PathBuf, path_out: &Path, logger: &Logger) -> Res
                 file.size()
             );
             if let Some(p) = outpath.parent()
-                && !p.exists()
+                && !p.fexists()
             {
                 debug!(logger, "creating parent dir {}", p.display());
                 fs::create_dir_all(p)?;
@@ -788,7 +790,7 @@ mod tests {
                     let result: Result<(), Error> = restore.join().unwrap();
                     assert_matches!(result, Err(Error::WalletAlreadyOpen { .. }));
                 });
-                assert!(!marker.exists());
+                assert!(!marker.fexists());
                 Ok(())
             },
         )
@@ -864,7 +866,7 @@ mod tests {
             })
         });
         assert_matches!(result, Err(Error::Internal { .. }));
-        assert!(!marker.exists());
+        assert!(!marker.fexists());
         assert_eq!(fs::read_dir(data_dir.path()).unwrap().count(), 1);
         let (wallet_dir, lock) = lock_wallet_dir(&data_dir.string(), fingerprint, false).unwrap();
         assert_eq!(fs::read_dir(wallet_dir).unwrap().count(), 1);
@@ -898,7 +900,7 @@ mod tests {
             })
         });
         assert_matches!(result, Err(Error::Internal { details }) if details == "original restore failure");
-        assert!(marker.exists());
+        assert!(marker.fexists());
         let error = Wallet::load(&data_dir.string(), fingerprint, None)
             .err()
             .unwrap();
@@ -912,7 +914,7 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert!(!marker.exists());
+        assert!(!marker.fexists());
         assert_eq!(fs::read_dir(&wallet_dir).unwrap().count(), 1);
     }
 
@@ -961,8 +963,8 @@ mod tests {
             &data_dir.string(),
             &keys.master_fingerprint,
             |staging_dir| {
-                assert!(!manifest_path.exists());
-                assert!(!wallet_dir.join("partial").exists());
+                assert!(!manifest_path.fexists());
+                assert!(!wallet_dir.join("partial").fexists());
                 let staged_wallet = staging_dir.join(&keys.master_fingerprint);
                 fs::create_dir(&staged_wallet)?;
                 fs::write(staged_wallet.join("restored"), b"complete restore")?;
@@ -970,7 +972,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(!wallet_dir.join(core::WALLET_RESTORE_MARKER).exists());
+        assert!(!wallet_dir.join(core::WALLET_RESTORE_MARKER).fexists());
         assert_eq!(
             fs::read(wallet_dir.join(WALLET_LOCK_FILE)).unwrap(),
             b"persistent lockfile"
@@ -999,7 +1001,7 @@ mod tests {
         });
         assert_matches!(result, Err(Error::IO { .. }));
         assert_eq!(fs::read_dir(&wallet_dir).unwrap().count(), 1);
-        assert!(wallet_dir.join(WALLET_LOCK_FILE).exists());
+        assert!(wallet_dir.join(WALLET_LOCK_FILE).fexists());
         with_restore_dir(&data_dir.string(), fingerprint, |staging_dir| {
             fs::create_dir(staging_dir.join(fingerprint))?;
             Ok(())
@@ -1059,7 +1061,7 @@ mod tests {
             if fail {
                 assert_matches!(result, Err(Error::IO { .. }));
                 assert_eq!(fs::read_dir(&wallet_dir).unwrap().count(), 1);
-                assert!(wallet_dir.join(WALLET_LOCK_FILE).exists());
+                assert!(wallet_dir.join(WALLET_LOCK_FILE).fexists());
                 let error = Wallet::load(target_dir.to_str().unwrap(), &fingerprint, None)
                     .err()
                     .unwrap();
@@ -1078,7 +1080,7 @@ mod tests {
             // Apart from restore logs, only the destination wallet remains.
             assert!(fs::read_dir(&target_dir).unwrap().all(|entry| {
                 let entry = entry.unwrap();
-                !entry.file_type().unwrap().is_dir() || entry.file_name() == fingerprint.as_str()
+                !entry.file_type().unwrap().fis_dir() || entry.file_name() == fingerprint.as_str()
             }));
         }
     }
@@ -1194,7 +1196,7 @@ mod tests {
             target_dir.to_str().unwrap(),
         );
         assert_matches!(result, Err(Error::FingerprintMismatch));
-        assert!(!target_dir.join(&keys.master_fingerprint).exists());
+        assert!(!target_dir.join(&keys.master_fingerprint).fexists());
     }
 
     #[test]
@@ -1286,13 +1288,13 @@ mod tests {
             fs::read(output.join("wallet-fingerprint/nested/payload")).unwrap(),
             payload
         );
-        assert!(output.join("wallet-fingerprint/nested/empty").is_dir());
-        assert!(!output.join("wallet-fingerprint").join(LOG_FILE).exists());
+        assert!(output.join("wallet-fingerprint/nested/empty").fis_dir());
+        assert!(!output.join("wallet-fingerprint").join(LOG_FILE).fexists());
         assert!(
             !output
                 .join("wallet-fingerprint")
                 .join(WALLET_LOCK_FILE)
-                .exists()
+                .fexists()
         );
     }
 
@@ -1317,8 +1319,8 @@ mod tests {
         unzip(&archive_path, &output, &logger).unwrap();
 
         // entries escaping the output dir are skipped
-        assert!(!tempdir.path().join("escaped").exists());
-        assert!(!tempdir.path().join("escaped_nested").exists());
+        assert!(!tempdir.path().join("escaped").fexists());
+        assert!(!tempdir.path().join("escaped_nested").fexists());
         // absolute paths are made relative to the output dir
         assert_eq!(fs::read(output.join("absolute")).unwrap(), b"/absolute");
         assert_eq!(fs::read(output.join("safe/file")).unwrap(), b"safe/file");
@@ -1354,7 +1356,7 @@ mod tests {
             fs::read(wallet_dir.join("published")).unwrap(),
             b"restore payload"
         );
-        assert!(wallet_dir.join(core::WALLET_RESTORE_MARKER).is_file());
+        assert!(wallet_dir.join(core::WALLET_RESTORE_MARKER).fis_file());
 
         drop(guard);
         with_restore_dir(&data_dir.string(), fingerprint, |staging_dir| {
@@ -1364,12 +1366,12 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert!(!wallet_dir.join("published").exists());
+        assert!(!wallet_dir.join("published").fexists());
         assert_eq!(
             fs::read(wallet_dir.join("retried")).unwrap(),
             b"complete restore"
         );
-        assert!(!wallet_dir.join(core::WALLET_RESTORE_MARKER).exists());
+        assert!(!wallet_dir.join(core::WALLET_RESTORE_MARKER).fexists());
     }
 
     struct ShortReads<'a> {
@@ -1469,7 +1471,7 @@ mod tests {
 
             fs::write(&cleartext_path, &data).unwrap();
             encrypt_file(&cleartext_path, &encrypted_path, "password", &pub_data).unwrap();
-            assert!(!cleartext_path.exists());
+            assert!(!cleartext_path.fexists());
             assert_eq!(fs::read(&encrypted_path).unwrap(), encrypted);
             decrypt_file(&encrypted_path, &cleartext_path, "password", &pub_data).unwrap();
             assert_eq!(fs::read(&cleartext_path).unwrap(), data);

@@ -3,9 +3,9 @@ use sea_orm_migration::prelude::*;
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 sea_query::Index::create()
@@ -15,7 +15,7 @@ impl MigrationTrait for Migration {
                     .if_not_exists()
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_index(
@@ -26,7 +26,7 @@ impl MigrationTrait for Migration {
                     .if_not_exists()
                     .clone(),
             )
-            .await?;
+            ?;
 
         manager
             .create_index(
@@ -37,12 +37,12 @@ impl MigrationTrait for Migration {
                     .if_not_exists()
                     .clone(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_index(
                 sea_query::Index::drop()
@@ -50,7 +50,7 @@ impl MigrationTrait for Migration {
                     .table(BatchTransfer::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .drop_index(
@@ -59,7 +59,7 @@ impl MigrationTrait for Migration {
                     .table(Transfer::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .drop_index(
@@ -68,7 +68,7 @@ impl MigrationTrait for Migration {
                     .table(AssetTransfer::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         Ok(())
     }

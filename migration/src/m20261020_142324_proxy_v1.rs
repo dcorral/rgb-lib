@@ -14,9 +14,9 @@ const STATUS_WAITING_COUNTERPARTY: i32 = 1;
 const STATUS_FAILED: i32 = 4;
 const STATUS_INITIATED: i32 = 5;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .alter_table(
                 Table::alter()
@@ -28,7 +28,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -36,7 +36,7 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Transfer::ConsignmentHash).string().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -49,7 +49,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -57,7 +57,7 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Transfer::AckSignature).binary_len(64).null())
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -65,7 +65,7 @@ impl MigrationTrait for Migration {
                     .add_column(ColumnDef::new(Transfer::ProxyTransferId).string().null())
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -77,7 +77,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         manager
             .alter_table(
@@ -90,7 +90,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -102,7 +102,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -114,7 +114,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -127,7 +127,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
         // the same proxy URL can now appear for one transfer in two roles (recipient vs sender), so
         // the uniqueness must also account for the endpoint kind
         manager
@@ -137,7 +137,7 @@ impl MigrationTrait for Migration {
                     .table(TransferTransportEndpoint::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 Index::create()
@@ -149,7 +149,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         // pre-update outgoing operations not ended yet, or ended but still waiting for the
         // counterparty, can no longer be completed, as the protocol keeps no backward
         // compatibility and their transfer data files don't parse anymore: fail them. They have
@@ -162,11 +162,11 @@ impl MigrationTrait for Migration {
                  WHERE NOT incoming \
                  AND status IN ({STATUS_INITIATED}, {STATUS_WAITING_COUNTERPARTY})"
             ))
-            .await?;
+            ?;
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         for col in [
             Transfer::RecipientPubkey,
             Transfer::ConsignmentHash,
@@ -182,7 +182,7 @@ impl MigrationTrait for Migration {
                         .drop_column(col)
                         .to_owned(),
                 )
-                .await?;
+                ?;
         }
         for col in [
             BatchTransfer::OperationSecretKey,
@@ -196,7 +196,7 @@ impl MigrationTrait for Migration {
                         .drop_column(col)
                         .to_owned(),
                 )
-                .await?;
+                ?;
         }
         manager
             .drop_index(
@@ -205,7 +205,7 @@ impl MigrationTrait for Migration {
                     .table(TransferTransportEndpoint::Table)
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .create_index(
                 Index::create()
@@ -216,7 +216,7 @@ impl MigrationTrait for Migration {
                     .unique()
                     .to_owned(),
             )
-            .await?;
+            ?;
         manager
             .alter_table(
                 Table::alter()
@@ -224,7 +224,7 @@ impl MigrationTrait for Migration {
                     .drop_column(TransferTransportEndpoint::Kind)
                     .to_owned(),
             )
-            .await?;
+            ?;
         Ok(())
     }
 }

@@ -10,9 +10,9 @@ const TRANSITION_BURN: i32 = 3;
 // ColoringType::Issue (see database::enums::ColoringType)
 const COLORING_ISSUE: i32 = 2;
 
-#[async_trait::async_trait]
+
 impl MigrationTrait for Migration {
-    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .alter_table(
                 Table::alter()
@@ -24,7 +24,7 @@ impl MigrationTrait for Migration {
                     )
                     .to_owned(),
             )
-            .await?;
+            ?;
 
         // backfill the outgoing asset transfers (incoming ones record no transition), telling the
         // transition apart as the transfer listing did before: a burn is the only one with a
@@ -51,12 +51,12 @@ impl MigrationTrait for Migration {
                      SELECT b.idx FROM batch_transfer b WHERE b.incoming = false \
                  )"
             ))
-            .await?;
+            ?;
 
         Ok(())
     }
 
-    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .alter_table(
                 Table::alter()
@@ -64,7 +64,7 @@ impl MigrationTrait for Migration {
                     .drop_column(AssetTransfer::TransitionType)
                     .to_owned(),
             )
-            .await?;
+            ?;
         Ok(())
     }
 }

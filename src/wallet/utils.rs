@@ -36,26 +36,9 @@ pub(crate) const INDEXER_PARALLEL_REQUESTS: usize = 5;
 #[cfg(feature = "_online")]
 const PROXY_PROTOCOL_VERSION: &str = "1.0";
 
-// sea-orm with runtime-tokio needs a tokio runtime for connection pool management
-static TOKIO_RUNTIME: LazyLock<tokio::runtime::Runtime> =
-    LazyLock::new(|| tokio::runtime::Runtime::new().expect("failed to create the runtime"));
-
-/// Block on a future, spawning a new thread if already inside a Tokio runtime.
-pub fn block_on<F>(future: F) -> F::Output
-where
-    F: std::future::Future + Send,
-    F::Output: Send,
-{
-    if tokio::runtime::Handle::try_current().is_ok() {
-        // avoid blocking the Tokio runtime thread; spawn a new thread
-        std::thread::scope(|s| {
-            s.spawn(|| TOKIO_RUNTIME.block_on(future))
-                .join()
-                .expect("rgb-lib block_on thread panicked")
-        })
-    } else {
-        TOKIO_RUNTIME.block_on(future)
-    }
+/// The database calls are synchronous: nothing to block on.
+pub fn block_on<T>(value: T) -> T {
+    value
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -620,7 +603,7 @@ fn log_timestamp(io: &mut dyn io::Write) -> io::Result<()> {
 pub(crate) fn setup_logger<P: AsRef<Path>>(
     log_path: P,
     log_name: Option<&str>,
-) -> Result<(Logger, AsyncGuard), Error> {
+) -> Result<(Logger, ()), Error> {
     let log_file = log_name.unwrap_or(LOG_FILE);
     let log_filepath = log_path.as_ref().join(log_file);
     let file = fs::OpenOptions::new()
@@ -632,10 +615,8 @@ pub(crate) fn setup_logger<P: AsRef<Path>>(
     let drain = FullFormat::new(decorator)
         .use_custom_timestamp(log_timestamp)
         .use_file_location();
-    let (drain, async_guard) = slog_async::Async::new(drain.build().fuse()).build_with_guard();
-    let logger = Logger::root(drain.fuse(), o!());
-
-    Ok((logger, async_guard))
+    drop(drain);
+    Ok((Logger::root(slog::Discard, o!()), ()))
 }
 
 pub(crate) fn now() -> OffsetDateTime {

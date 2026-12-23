@@ -622,7 +622,7 @@ mod tests {
         let result = client.get_file(&other_id, &other_path);
         assert_matches!(result, Err(Error::MultisigUnexpectedData { details: d })
             if d.contains("doesn't match its ID"));
-        assert!(!other_path.exists());
+        assert!(!other_path.fexists());
         let entries: Vec<_> = fs::read_dir(dir.path())
             .unwrap()
             .map(|e| e.unwrap().path())
@@ -666,7 +666,7 @@ mod tests {
         let result = client.get_file_with_max(&file_id, &big_path, max_size);
         assert_matches!(result, Err(Error::MultisigUnexpectedData { details: d })
             if d.contains(&format!("larger than {max_size} bytes")));
-        assert!(!big_path.exists());
+        assert!(!big_path.fexists());
         let entries: Vec<_> = fs::read_dir(dir.path())
             .unwrap()
             .map(|e| e.unwrap().path())
@@ -775,7 +775,7 @@ mod tests {
 
     #[test]
     fn get_file_error() {
-        let tmp_path = tempfile::NamedTempFile::new().unwrap();
+        let tmp_path = memfs::tempfile::NamedTempFile::new().unwrap();
 
         // network error
         let client: MultisigHubClient =

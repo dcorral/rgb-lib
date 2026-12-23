@@ -142,7 +142,7 @@ mod tests {
 
         // not a consignment
         let file = tempfile::NamedTempFile::with_prefix("fill_spv_proofs::").unwrap();
-        std::fs::write(file.path(), b"not a consignment").unwrap();
+        memfs::write(file.path(), b"not a consignment").unwrap();
         let result = fill_spv_proofs(&file.path().to_string_lossy(), &indexer_config);
         assert_matches!(result, Err(Error::InvalidConsignment));
     }

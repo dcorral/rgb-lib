@@ -1349,7 +1349,7 @@ mod legacy {
         database: &RgbLibDatabase,
     ) -> Result<(), Error> {
         let rgb_dir = wallet_dir.join(RGB_RUNTIME_DIR);
-        if !rgb_dir.exists() {
+        if !rgb_dir.fexists() {
             // finish the job of a run that crashed after retiring the legacy store (the rename
             // below, which is what makes the migration complete) but before deleting it. Failing
             // to delete is not fatal here either, for the same reason as below
@@ -1537,7 +1537,7 @@ mod legacy {
     fn migrate_legacy_rgb_files(wallet_dir: &Path) -> Result<(), Error> {
         for dir in [ASSETS_DIR, TRANSFERS_DIR] {
             let dir = wallet_dir.join(dir);
-            if dir.is_dir() {
+            if dir.fis_dir() {
                 visit_files(&dir, MAX_LEGACY_ENTRIES, &mut |path| {
                     migrate_legacy_rgb_file(path)
                 })?;
@@ -1586,7 +1586,7 @@ mod legacy {
                     continue;
                 }
                 let path = entry.path();
-                if file_type.is_dir() {
+                if file_type.fis_dir() {
                     pending.push(path);
                 } else {
                     f(&path)?;
@@ -1836,8 +1836,8 @@ mod legacy {
             let seen = visited(root, 100).unwrap();
             assert_eq!(seen, ["own"].map(str::to_string).into_iter().collect());
             // and the escaped files are still there, untouched
-            assert!(outside.path().join("victim").exists());
-            assert!(outside_dir.join("nested_victim").exists());
+            assert!(outside.path().join("victim").fexists());
+            assert!(outside_dir.join("nested_victim").fexists());
         }
 
         #[test]
