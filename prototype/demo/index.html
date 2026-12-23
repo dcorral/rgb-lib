@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rgb-lib in the browser</title>
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --soft: color-mix(in srgb, currentColor 62%, transparent); --accent: light-dark(#0a6b4f, #5fd3ab) }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 2rem 1rem 4rem }
+  h1 { font-size: 1.6rem; margin: 0 } h2 { font-size: 1.1rem; margin: 2rem 0 .5rem }
+  p { margin: .4rem 0; color: var(--soft) }
+  form, .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 }
+  input, button { font: inherit; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; min-width: 0 }
+  input[type=text], input[type=password] { flex: 1 1 8rem } input[type=number] { width: 7rem } input[type=file] { flex: 1 1 100%; border-style: dashed }
+  button { cursor: pointer; border-color: var(--accent); color: var(--accent) } button.main { background: var(--accent); color: Canvas } button:disabled { opacity: .4; cursor: default }
+  .scroll { overflow-x: auto } table { width: 100%; border-collapse: collapse } th, td { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line) } th { font-weight: 500; color: var(--soft) }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums } tr.new td { color: var(--accent) }
+  #status { min-height: 1.5em; color: inherit } #status.bad { color: light-dark(#a11, #ff8f8f) }
+</style>
+<h1>rgb-lib in the browser</h1>
+<p>This page runs rgb-lib's own wallet code on SQLite, compiled to WebAssembly. It opens a backup made by rgb-lib, changes it and writes a backup that rgb-lib restores. Nothing leaves the page.</p>
+<p>Prototype: use throwaway wallets only.</p>
+
+<h2>1. Open an rgb-lib backup</h2>
+<div class="row"><button id="sample" class="main" disabled>Open the sample wallet</button></div>
+<form id="open">
+  <input type="file" name="file" required aria-label="Backup file">
+  <input type="password" name="password" placeholder="Backup password" required autocomplete="off">
+  <button disabled>Open this backup</button>
+</form>
+<p id="status" role="status">Loading rgb-lib…</p>
+
+<section id="wallet" hidden>
+  <h2>2. What rgb-lib reads from SQLite</h2>
+  <div class="scroll"><table><thead><tr><th>Type</th><th>Name</th><th>Ticker</th><th class="n">Balance</th></tr></thead><tbody id="assets"></tbody></table></div>
+  <p id="sats"></p>
+
+  <h2>3. Change it here</h2>
+  <form id="issue">
+    <input type="text" name="ticker" value="WEB" maxlength="8" required aria-label="Ticker">
+    <input type="text" name="name" value="Made in the browser" required aria-label="Name">
+    <input type="number" name="amount" value="500" min="1" max="4294967295" required aria-label="Amount">
+    <button>Issue NIA</button>
+  </form>
+
+  <h2>4. Take it back to rgb-lib</h2>
+  <div class="row"><button id="save" class="main">Download the backup</button></div>
+  <p>Restore the file with <code>restore_backup</code> in native rgb-lib. The new asset is there.</p>
+</section>
+<script type="module" src="demo.js"></script>
+</html>

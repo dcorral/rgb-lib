@@ -1,0 +1,16 @@
+[package]
+name = "minreq"
+version = "2.14.1"
+edition = "2024"
+[features]
+default = []
+https = []
+https-rustls = []
+https-native = []
+https-bundled = []
+proxy = []
+json-using-serde = []
+[dependencies]
+xhr = { path = "../xhr" }
+serde = "1"
+serde_json = "1"

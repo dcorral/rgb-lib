@@ -1,0 +1,16 @@
+[package]
+name = "reqwest"
+version = "0.13.99"
+edition = "2024"
+[features]
+blocking = []
+json = []
+multipart = []
+rustls = []
+[dependencies]
+xhr = { path = "../xhr" }
+memfs = { path = "../memfs" }
+http = "1"
+url = "2"
+serde = "1"
+serde_json = "1"

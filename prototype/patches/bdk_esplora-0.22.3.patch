@@ -1,0 +1,45 @@
+diff -ru a/bdk_esplora/src/blocking_ext.rs b/bdk_esplora/src/blocking_ext.rs
+--- a/bdk_esplora/src/blocking_ext.rs
++++ b/bdk_esplora/src/blocking_ext.rs
+@@ -7,7 +7,13 @@
+     BlockId, CheckPoint, ConfirmationBlockTime, Indexed, TxUpdate,
+ };
+ use esplora_client::{OutputStatus, Tx};
+-use std::thread::JoinHandle;
++
++/// A finished "thread": the closure has already run in place.
++struct JoinHandle<T>(T);
++impl<T> JoinHandle<T> {
++    fn join(self) -> Result<T, ()> { Ok(self.0) }
++}
++fn run<T>(f: impl FnOnce() -> T) -> JoinHandle<T> { JoinHandle(f()) }
+ 
+ use crate::{insert_anchor_or_seen_at_from_status, insert_prevouts};
+ 
+@@ -299,7 +305,7 @@
+                 let client = client.clone();
+                 let expected_txids = spk.expected_txids;
+                 let spk = spk.spk;
+-                std::thread::spawn(move || -> Result<TxsOfSpkIndex, Error> {
++                run(move || -> Result<TxsOfSpkIndex, Error> {
+                     let mut last_txid = None;
+                     let mut spk_txs = Vec::new();
+                     loop {
+@@ -407,7 +413,7 @@
+             .take(parallel_requests)
+             .map(|txid| {
+                 let client = client.clone();
+-                std::thread::spawn(move || {
++                run(move || {
+                     client
+                         .get_tx_info(&txid)
+                         .map_err(Box::new)
+@@ -469,7 +475,7 @@
+             .take(parallel_requests)
+             .map(|op| {
+                 let client = client.clone();
+-                std::thread::spawn(move || {
++                run(move || {
+                     client
+                         .get_output_status(&op.txid, op.vout as _)
+                         .map_err(Box::new)

@@ -1,0 +1,11 @@
+[package]
+name = "sea-orm-migration"
+version = "2.0.4"
+edition = "2024"
+[features]
+cli = []
+runtime-tokio = []
+sqlx-sqlite = []
+sqlx-postgres = []
+[dependencies]
+sea-orm = { package = "sea-orm-sync", version = "2.0.4", default-features = false, features = ["sync", "macros", "rusqlite", "with-json"] }

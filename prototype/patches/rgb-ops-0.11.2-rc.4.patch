@@ -1,0 +1,87 @@
+diff -ru a/rgb-ops/Cargo.toml b/rgb-ops/Cargo.toml
+--- a/rgb-ops/Cargo.toml
++++ b/rgb-ops/Cargo.toml
+@@ -171,3 +171,6 @@
+ 
+ [target.'cfg(target_arch = "wasm32")'.dev-dependencies.wasm-bindgen-test]
+ version = "0.3"
++
++[dependencies.memfs]
++path = "../../shims/memfs"
+diff -ru a/rgb-ops/src/containers/file.rs b/rgb-ops/src/containers/file.rs
+--- a/rgb-ops/src/containers/file.rs
++++ b/rgb-ops/src/containers/file.rs
+@@ -87,26 +87,26 @@
+ 
+     #[cfg(feature = "fs")]
+     fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, LoadError> {
+-        let file = std::fs::File::open(path)?;
++        let file = memfs::File::open(path)?;
+         Self::load(file)
+     }
+ 
+     #[cfg(feature = "fs")]
+     fn save_file(&self, path: impl AsRef<std::path::Path>) -> Result<(), io::Error> {
+-        let file = std::fs::File::create(path)?;
++        let file = memfs::File::create(path)?;
+         self.save(file)
+     }
+ 
+     #[cfg(feature = "fs")]
+     fn load_armored(path: impl AsRef<std::path::Path>) -> Result<Self, LoadError> {
+-        let armor = std::fs::read_to_string(path)?;
++        let armor = memfs::read_to_string(path)?;
+         let content = Self::from_ascii_armored_str(&armor)?;
+         Ok(content)
+     }
+ 
+     #[cfg(feature = "fs")]
+     fn save_armored(&self, path: impl AsRef<std::path::Path>) -> Result<(), io::Error> {
+-        std::fs::write(path, self.to_ascii_armored_string())
++        memfs::write(path, self.to_ascii_armored_string())
+     }
+ }
+ 
+@@ -130,7 +130,7 @@
+     const VALID_MAGIC: [u8; MAGIC_LEN] = if TRANSFER { *b"VTF" } else { *b"VCO" };
+ 
+     pub fn save_file(&self, path: impl AsRef<std::path::Path>) -> Result<(), io::Error> {
+-        let mut file = std::fs::File::create(path)?;
++        let mut file = memfs::File::create(path)?;
+         file.write_all(&RGB_PREFIX)?;
+         file.write_all(&Self::VALID_MAGIC)?;
+ 
+@@ -142,7 +142,7 @@
+     }
+ 
+     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, LoadError> {
+-        let mut file = std::fs::File::open(path)?;
++        let mut file = memfs::File::open(path)?;
+         let mut rgb = [0u8; 4];
+         let mut magic = [0u8; MAGIC_LEN];
+         file.read_exact(&mut rgb)?;
+@@ -220,13 +220,13 @@
+ 
+     #[cfg(feature = "fs")]
+     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, LoadError> {
+-        let file = std::fs::File::open(path)?;
++        let file = memfs::File::open(path)?;
+         Self::load(file)
+     }
+ 
+     #[cfg(feature = "fs")]
+     pub fn save_file(&self, path: impl AsRef<std::path::Path>) -> Result<(), io::Error> {
+-        let file = std::fs::File::create(path)?;
++        let file = memfs::File::create(path)?;
+         self.save(file)
+     }
+ }
+@@ -245,7 +245,7 @@
+ 
+ #[cfg(test)]
+ mod test {
+-    use std::fs::File;
++    use memfs::File;
+     use std::path::{Path, PathBuf};
+     use std::{env, fs, process};
+ 
